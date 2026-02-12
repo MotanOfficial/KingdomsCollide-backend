@@ -1,0 +1,1139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Game Admin Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { padding-top: 20px; background-color: #f8f9fa; }
+        .card { margin-bottom: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .log-entry { font-family: monospace; font-size: 0.9em; }
+        .method-GET { color: #198754; font-weight: bold; }
+        .method-POST { color: #0d6efd; font-weight: bold; }
+        .json-pre { background: #eee; padding: 10px; border-radius: 5px; max-height: 300px; overflow-y: auto; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1 class="mb-4">Admin Dashboard</h1>
+        
+        <ul class="nav nav-tabs mb-3" id="adminTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="logs-tab" data-bs-toggle="tab" data-bs-target="#logs" type="button">Live Requests</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="players-tab" data-bs-toggle="tab" data-bs-target="#players" type="button">Players Management</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="shop-tab" data-bs-toggle="tab" data-bs-target="#shop" type="button">Shop Items</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="loot-tab" data-bs-toggle="tab" data-bs-target="#loot" type="button">Loot Tables</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="emotes-tab" data-bs-toggle="tab" data-bs-target="#emotes" type="button">Emotes</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="herospells-tab" data-bs-toggle="tab" data-bs-target="#herospells" type="button">Hero Spells</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="heroes-tab" data-bs-toggle="tab" data-bs-target="#heroes" type="button">Heroes</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="chests-tab" data-bs-toggle="tab" data-bs-target="#chests" type="button">Chests</button>
+            </li>
+            <li class="nav-item" role="presentation">
+            <button class="nav-link" id="endpoints-tab" data-bs-toggle="tab" data-bs-target="#endpoints" type="button">Endpoints</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="docs-tab" data-bs-toggle="tab" data-bs-target="#docs" type="button">API Docs</button>
+            </li>
+        </ul>
+
+        <div class="tab-content" id="adminTabsContent">
+            <!-- LOGS TAB -->
+            <div class="tab-pane fade show active" id="logs" role="tabpanel">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <span>Recent Server Requests (Last 50)</span>
+                        <button class="btn btn-sm btn-secondary" onclick="fetchLogs()">Refresh Logs</button>
+                    </div>
+                    <div class="card-body p-0">
+                        <table class="table table-striped table-hover mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Time</th>
+                                    <th>Status</th>
+                                    <th>Method</th>
+                                    <th>Path</th>
+                                    <th>Duration</th>
+                                    <th>Body</th>
+                                </tr>
+                            </thead>
+                            <tbody id="logs-table-body">
+                                <tr><td colspan="6" class="text-center">Loading...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PLAYERS TAB -->
+            <div class="tab-pane fade" id="players" role="tabpanel">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <span>Registered Players</span>
+                        <button class="btn btn-sm btn-primary" onclick="fetchPlayers()">Refresh List</button>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0 align-middle">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Username</th>
+                                        <th>Email</th>
+                                        <th>Coins</th>
+                                        <th>Gems</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="players-table-body">
+                                    <tr><td colspan="6" class="text-center">Loading...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SHOP TAB -->
+            <div class="tab-pane fade" id="shop" role="tabpanel">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <span>Shop Items</span>
+                        <div>
+                            <button class="btn btn-sm btn-primary" onclick="fetchShop()">Refresh</button>
+                            <button class="btn btn-sm btn-success" onclick="openShopModal()">Add Item</button>
+                        </div>
+                    </div>
+                    <div class="card-body p-0">
+                        <table class="table table-hover mb-0">
+                            <thead>
+                                <tr><th>ID</th><th>Price</th><th>Currency</th><th>Type</th><th>Actions</th></tr>
+                            </thead>
+                            <tbody id="shop-table-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- LOOT TAB -->
+            <div class="tab-pane fade" id="loot" role="tabpanel">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <span>Loot Tables</span>
+                        <div>
+                            <button class="btn btn-sm btn-primary" onclick="fetchLoot()">Refresh</button>
+                            <button class="btn btn-sm btn-success" onclick="openLootModal()">Add Table</button>
+                        </div>
+                    </div>
+                    <div class="card-body p-0">
+                        <table class="table table-hover mb-0">
+                            <thead>
+                                <tr><th>ID</th><th>Items</th><th>Actions</th></tr>
+                            </thead>
+                            <tbody id="loot-table-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- EMOTES TAB -->
+            <div class="tab-pane fade" id="emotes" role="tabpanel">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <span>Game Emotes Catalog</span>
+                        <div>
+                            <button class="btn btn-sm btn-primary" onclick="fetchEmotes()">Refresh</button>
+                            <button class="btn btn-sm btn-success" onclick="openEmoteModal()">Add Emote</button>
+                        </div>
+                    </div>
+                    <div class="card-body p-0">
+                        <table class="table table-hover mb-0">
+                            <thead>
+                                <tr><th>ID</th><th>Name</th><th>Character</th><th>Emotion</th><th>Actions</th></tr>
+                            </thead>
+                            <tbody id="emotes-table-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- HERO SPELLS TAB -->
+            <div class="tab-pane fade" id="herospells" role="tabpanel">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <span>Hero Spells Catalog</span>
+                        <div>
+                            <button class="btn btn-sm btn-primary" onclick="fetchHeroSpells()">Refresh</button>
+                            <button class="btn btn-sm btn-success" onclick="openHeroSpellModal()">Add Hero Spell</button>
+                        </div>
+                    </div>
+                    <div class="card-body p-0">
+                        <table class="table table-hover mb-0">
+                            <thead>
+                                <tr><th>ID</th><th>Name</th><th>Hero</th><th>Actions</th></tr>
+                            </thead>
+                            <tbody id="herospells-table-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- HEROES TAB -->
+            <div class="tab-pane fade" id="heroes" role="tabpanel">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <span>Heroes Catalog</span>
+                        <div>
+                            <button class="btn btn-sm btn-primary" onclick="fetchHeroes()">Refresh</button>
+                            <button class="btn btn-sm btn-success" onclick="openHeroModal()">Add Hero</button>
+                        </div>
+                    </div>
+                    <div class="card-body p-0">
+                        <table class="table table-hover mb-0">
+                            <thead>
+                                <tr><th>ID</th><th>Name</th><th>Class</th><th>Actions</th></tr>
+                            </thead>
+                            <tbody id="heroes-table-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CHESTS TAB -->
+            <div class="tab-pane fade" id="chests" role="tabpanel">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <span>Chests Catalog</span>
+                        <div>
+                            <button class="btn btn-sm btn-primary" onclick="fetchChests()">Refresh</button>
+                            <button class="btn btn-sm btn-success" onclick="openChestModal()">Add Chest</button>
+                        </div>
+                    </div>
+                    <div class="card-body p-0">
+                        <table class="table table-hover mb-0">
+                            <thead>
+                                <tr><th>ID</th><th>Name</th><th>Price</th><th>Currency</th><th>Loot Table</th><th>Actions</th></tr>
+                            </thead>
+                            <tbody id="chests-table-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ENDPOINTS TAB -->
+            <div class="tab-pane fade" id="endpoints" role="tabpanel">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <span>Endpoints</span>
+                        <div>
+                            <button class="btn btn-sm btn-primary" onclick="fetchEndpoints()">Refresh</button>
+                            <button class="btn btn-sm btn-success" onclick="openEndpointModal()">Add Endpoint</button>
+                        </div>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="row g-0">
+                            <div class="col-12">
+                                <div class="p-3">
+                                    <h6 class="mb-3">Endpoints</h6>
+                                    <table class="table table-hover mb-0">
+                                        <thead>
+                                            <tr><th>Path</th><th>Method</th><th>Mode</th><th>Enabled</th><th>Actions</th></tr>
+                                        </thead>
+                                        <tbody id="endpoints-table-body"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- DOCS TAB -->
+            <div class="tab-pane fade" id="docs" role="tabpanel">
+                <div class="card">
+                    <div class="card-header">
+                        <span>API Endpoints & Documentation</span>
+                    </div>
+                    <div class="card-body" id="docs-container">
+                        <p class="text-center">Loading documentation...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- EDIT PLAYER MODAL -->
+    <div class="modal fade" id="editPlayerModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Edit Player</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="editPlayerForm">
+                        <input type="hidden" id="edit-id">
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Username</label>
+                                <input type="text" class="form-control" id="edit-username">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Email (Read-only)</label>
+                                <input type="text" class="form-control" id="edit-email" readonly>
+                            </div>
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Coins</label>
+                                <input type="number" class="form-control" id="edit-coins">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Gems</label>
+                                <input type="number" class="form-control" id="edit-gems">
+                            </div>
+                        </div>
+                        
+                        <!-- JSON Editors for Complex Fields -->
+                        <div class="mb-3">
+                            <label class="form-label">Items Owned (JSON)</label>
+                            <textarea class="form-control font-monospace" id="edit-items-owned" rows="3"></textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Emotes Owned (JSON Array)</label>
+                            <textarea class="form-control font-monospace" id="edit-emotes-owned" rows="2"></textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Minions Owned (JSON Array)</label>
+                            <textarea class="form-control font-monospace" id="edit-minions-owned" rows="2"></textarea>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="button" class="btn btn-primary" onclick="savePlayerChanges()">Save Changes</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Shop Modal -->
+    <div class="modal fade" id="shopModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header"><h5 class="modal-title">Shop Item</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body">
+                    <div class="mb-3"><label class="form-label">ID (e.g. book_1)</label><input type="text" class="form-control" id="shop-id"></div>
+                    <div class="mb-3"><label class="form-label">Price</label><input type="number" class="form-control" id="shop-price"></div>
+                    <div class="mb-3"><label class="form-label">Currency</label>
+                        <select class="form-control" id="shop-currency"><option value="coins">Coins</option><option value="gems">Gems</option></select>
+                    </div>
+                    <div class="mb-3"><label class="form-label">Type</label>
+                        <select class="form-control" id="shop-type"><option value="item">Item</option><option value="emote">Emote</option></select>
+                    </div>
+                </div>
+                <div class="modal-footer"><button class="btn btn-primary" onclick="saveShopItem()">Save</button></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loot Modal -->
+    <div class="modal fade" id="lootModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header"><h5 class="modal-title">Loot Table</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body">
+                    <div class="mb-3"><label class="form-label">Table ID</label><input type="text" class="form-control" id="loot-id"></div>
+                    <div class="mb-2 d-flex justify-content-between align-items-center">
+                        <label class="form-label m-0">Items</label>
+                        <button class="btn btn-sm btn-outline-secondary" onclick="addLootRow()">Add Item</button>
+                    </div>
+                    <table class="table table-sm">
+                        <thead><tr><th>Item ID</th><th>Min</th><th>Max</th><th></th></tr></thead>
+                        <tbody id="loot-rows"></tbody>
+                    </table>
+                </div>
+                <div class="modal-footer"><button class="btn btn-primary" onclick="saveLootTable()">Save</button></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Endpoint Modal -->
+    <div class="modal fade" id="endpointModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header"><h5 class="modal-title">Endpoint</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body">
+                    <input type="hidden" id="end-editing" value="">
+                    <div class="mb-3"><label class="form-label">Path (e.g. /v1/news)</label><input type="text" class="form-control" id="end-path"></div>
+                    <div class="mb-3"><label class="form-label">Method</label><select class="form-control" id="end-method"><option value="GET">GET</option><option value="POST">POST</option></select></div>
+                    <div class="mb-3"><label class="form-label">Enabled</label>
+                        <select class="form-control" id="end-enabled"><option value="1">Enabled</option><option value="0">Disabled</option></select>
+                    </div>
+                    <div class="mb-3"><label class="form-label">Mode</label>
+                        <select class="form-control" id="end-mode" onchange="updateEndpointMode()"><option value="static">Static JSON</option><option value="builder">Builder</option><option value="builtin">Builtin (Docs)</option></select>
+                    </div>
+                    <div id="end-static">
+                        <div class="mb-3"><label class="form-label">Response JSON</label><textarea class="form-control" id="end-response" rows="4"></textarea></div>
+                    </div>
+                    <div id="end-builder" style="display:none">
+                        <div class="mb-3"><label class="form-label">Currency</label><select class="form-control" id="end-currency"><option value="">None</option><option value="coins">Coins</option><option value="gems">Gems</option></select></div>
+                        <div class="mb-3"><label class="form-label">Shop Item</label><select class="form-control" id="end-item"><option value="">None</option></select></div>
+                        <div class="mb-3"><label class="form-label">Hero Spell</label><select class="form-control" id="end-herospell"><option value="">None</option></select></div>
+                        <div class="mb-3"><label class="form-label">Hero</label><select class="form-control" id="end-hero"><option value="">None</option></select></div>
+                        <div class="form-check mb-3"><input class="form-check-input" type="checkbox" id="end-include-player"><label class="form-check-label">Include player balances (coins, gems)</label></div>
+                    </div>
+                    <div id="end-builtin" style="display:none">
+                        <div class="mb-3"><label class="form-label">Description</label><input type="text" class="form-control" id="end-desc"></div>
+                        <div class="form-check mb-3"><input class="form-check-input" type="checkbox" id="end-bearer"><label class="form-check-label">Requires Bearer Authorization</label></div>
+                        <div class="mb-3"><label class="form-label">Request Body (JSON)</label><textarea class="form-control" id="end-body" rows="4"></textarea></div>
+                        <div class="mb-3"><label class="form-label">Response (JSON)</label><textarea class="form-control" id="end-response-doc" rows="4"></textarea></div>
+                    </div>
+                </div>
+                <div class="modal-footer"><button class="btn btn-primary" onclick="saveEndpoint()">Save</button></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Emote Modal -->
+    <div class="modal fade" id="emoteModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header"><h5 class="modal-title">Emote</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body">
+                    <div class="mb-3"><label class="form-label">ID</label><input type="text" class="form-control" id="emote-id"></div>
+                    <div class="mb-3"><label class="form-label">Name</label><input type="text" class="form-control" id="emote-name"></div>
+                    <div class="mb-3"><label class="form-label">Character</label><input type="text" class="form-control" id="emote-character"></div>
+                    <div class="mb-3"><label class="form-label">Emotion</label><input type="text" class="form-control" id="emote-emotion"></div>
+                </div>
+                <div class="modal-footer"><button class="btn btn-primary" onclick="saveEmote()">Save</button></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hero Spell Modal -->
+    <div class="modal fade" id="herospellModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header"><h5 class="modal-title">Hero Spell</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body">
+                    <div class="mb-3"><label class="form-label">ID</label><input type="text" class="form-control" id="hs-id"></div>
+                    <div class="mb-3"><label class="form-label">Name</label><input type="text" class="form-control" id="hs-name"></div>
+                    <div class="mb-3"><label class="form-label">Hero</label><input type="text" class="form-control" id="hs-hero"></div>
+                </div>
+                <div class="modal-footer"><button class="btn btn-primary" onclick="saveHeroSpell()">Save</button></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hero Modal -->
+    <div class="modal fade" id="heroModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header"><h5 class="modal-title">Hero</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body">
+                    <div class="mb-3"><label class="form-label">ID (default is Name)</label><input type="text" class="form-control" id="hero-id"></div>
+                    <div class="mb-3"><label class="form-label">Name</label><input type="text" class="form-control" id="hero-name"></div>
+                    <div class="mb-3"><label class="form-label">Class</label>
+                        <select class="form-control" id="hero-class">
+                            <option value="Hunter">Hunter</option>
+                            <option value="Guardian">Guardian</option>
+                            <option value="Fighter">Fighter</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer"><button class="btn btn-primary" onclick="saveHero()">Save</button></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Chest Modal -->
+    <div class="modal fade" id="chestModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header"><h5 class="modal-title">Chest</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body">
+                    <div class="mb-3"><label class="form-label">ID</label><input type="text" class="form-control" id="chest-id"></div>
+                    <div class="mb-3"><label class="form-label">Name</label><input type="text" class="form-control" id="chest-name"></div>
+                    <div class="mb-3"><label class="form-label">Price (gems)</label><input type="number" class="form-control" id="chest-price"></div>
+                    <div class="mb-3"><label class="form-label">Currency</label>
+                        <select class="form-control" id="chest-currency">
+                            <option value="gems">Gems</option>
+                            <option value="coins">Coins</option>
+                        </select>
+                    </div>
+                    <div class="mb-3"><label class="form-label">Loot Table</label><select class="form-control" id="chest-loot"><option value="">Select loot table</option></select></div>
+                </div>
+                <div class="modal-footer"><button class="btn btn-primary" onclick="saveChest()">Save</button></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // --- LOGS ---
+        async function fetchLogs() {
+            try {
+                const res = await fetch('/admin/logs');
+                const logs = await res.json();
+                const tbody = document.getElementById('logs-table-body');
+                tbody.innerHTML = '';
+                
+                logs.forEach(log => {
+                    const tr = document.createElement('tr');
+                    tr.className = 'log-entry';
+                    const methodClass = `method-${log.method}`;
+                    
+                    let statusClass = 'text-secondary';
+                    if (log.status >= 200 && log.status < 300) statusClass = 'text-success';
+                    else if (log.status >= 400 && log.status < 500) statusClass = 'text-warning';
+                    else if (log.status >= 500) statusClass = 'text-danger';
+
+                    const bodyPreview = log.body && Object.keys(log.body).length > 0 
+                        ? JSON.stringify(log.body).substring(0, 50) + (JSON.stringify(log.body).length > 50 ? '...' : '') 
+                        : '-';
+                    
+                    tr.innerHTML = `
+                        <td>${new Date(log.timestamp).toLocaleTimeString()}</td>
+                        <td class="${statusClass} fw-bold">${log.status || '-'}</td>
+                        <td class="${methodClass}">${log.method}</td>
+                        <td>${log.path}</td>
+                        <td>${log.duration ? log.duration + 'ms' : '-'}</td>
+                        <td title="${JSON.stringify(log.body, null, 2)}">${bodyPreview}</td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            } catch (e) {
+                console.error("Failed to fetch logs", e);
+            }
+        }
+
+        // --- DOCS ---
+        async function fetchDocs() {
+            try {
+                const res = await fetch('/admin/docs');
+                const docs = await res.json();
+                const container = document.getElementById('docs-container');
+                container.innerHTML = '';
+
+                if (docs.length === 0) {
+                    container.innerHTML = '<p class="text-center">No documentation available.</p>';
+                    return;
+                }
+
+                docs.forEach(doc => {
+                    const methodClass = `method-${doc.method}`;
+                    const card = document.createElement('div');
+                    card.className = 'card mb-3';
+                    card.innerHTML = `
+                        <div class="card-header">
+                            <span class="${methodClass} me-2">${doc.method}</span>
+                            <span class="fw-bold font-monospace">${doc.path}</span>
+                        </div>
+                        <div class="card-body">
+                            <p>${doc.description}</p>
+                            ${doc.headers ? `
+                                <h6>Headers:</h6>
+                                <pre class="json-pre">${JSON.stringify(doc.headers, null, 2)}</pre>
+                            ` : ''}
+                            ${doc.body ? `
+                                <h6>Request Body:</h6>
+                                <pre class="json-pre">${JSON.stringify(doc.body, null, 2)}</pre>
+                            ` : ''}
+                            ${doc.response ? `
+                                <h6>Response:</h6>
+                                <pre class="json-pre">${JSON.stringify(doc.response, null, 2)}</pre>
+                            ` : ''}
+                        </div>
+                    `;
+                    container.appendChild(card);
+                });
+            } catch (e) {
+                container.innerHTML = '<p class="text-danger">Failed to load docs.</p>';
+            }
+        }
+
+        // --- PLAYERS ---
+        let currentPlayers = [];
+        
+        async function fetchPlayers() {
+            try {
+                const res = await fetch('/admin/players');
+                currentPlayers = await res.json();
+                renderPlayersTable();
+            } catch (e) {
+                alert("Failed to fetch players");
+            }
+        }
+
+        function renderPlayersTable() {
+            const tbody = document.getElementById('players-table-body');
+            tbody.innerHTML = '';
+            
+            currentPlayers.forEach(p => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td><small>${p.id.substring(0,8)}...</small></td>
+                    <td><strong>${p.username || 'Unknown'}</strong></td>
+                    <td>${p.email}</td>
+                    <td>${p.coins}</td>
+                    <td>${p.gems}</td>
+                    <td>
+                        <button class="btn btn-sm btn-outline-primary" onclick="openEditModal('${p.id}')">Edit</button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        const editModal = new bootstrap.Modal(document.getElementById('editPlayerModal'));
+
+        function openEditModal(id) {
+            const player = currentPlayers.find(p => p.id === id);
+            if (!player) return;
+
+            document.getElementById('edit-id').value = player.id;
+            document.getElementById('edit-username').value = player.username;
+            document.getElementById('edit-email').value = player.email;
+            document.getElementById('edit-coins').value = player.coins;
+            document.getElementById('edit-gems').value = player.gems;
+            
+            // Handle JSON fields safely
+            try {
+                document.getElementById('edit-items-owned').value = typeof player.items_owned === 'string' ? player.items_owned : JSON.stringify(player.items_owned || {}, null, 2);
+            } catch(e) { document.getElementById('edit-items-owned').value = '{}'; }
+
+            try {
+                 document.getElementById('edit-emotes-owned').value = typeof player.emotes_owned === 'string' ? player.emotes_owned : JSON.stringify(player.emotes_owned || [], null, 2);
+            } catch(e) { document.getElementById('edit-emotes-owned').value = '[]'; }
+
+            try {
+                 document.getElementById('edit-minions-owned').value = typeof player.minions_owned === 'string' ? player.minions_owned : JSON.stringify(player.minions_owned || [], null, 2);
+            } catch(e) { document.getElementById('edit-minions-owned').value = '[]'; }
+
+            editModal.show();
+        }
+
+        async function savePlayerChanges() {
+            const id = document.getElementById('edit-id').value;
+            const updates = {
+                username: document.getElementById('edit-username').value,
+                coins: parseInt(document.getElementById('edit-coins').value),
+                gems: parseInt(document.getElementById('edit-gems').value),
+                items_owned: document.getElementById('edit-items-owned').value,
+                emotes_owned: document.getElementById('edit-emotes-owned').value,
+                minions_owned: document.getElementById('edit-minions-owned').value
+            };
+
+            // Basic JSON validation
+            try {
+                JSON.parse(updates.items_owned);
+                JSON.parse(updates.emotes_owned);
+                JSON.parse(updates.minions_owned);
+            } catch (e) {
+                alert("Invalid JSON in one of the fields!");
+                return;
+            }
+
+            try {
+                const res = await fetch(`/admin/players/${id}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(updates)
+                });
+                
+                if (res.ok) {
+                    editModal.hide();
+                    fetchPlayers(); // Refresh list
+                    alert("Player updated successfully!");
+                } else {
+                    alert("Failed to update player.");
+                }
+            } catch (e) {
+                console.error(e);
+                alert("Error updating player.");
+            }
+        }
+
+        // Poll logs every 2 seconds if tab is active
+        setInterval(() => {
+            if (document.getElementById('logs').classList.contains('active')) {
+                fetchLogs();
+            }
+        }, 2000);
+
+        // --- SHOP ---
+        async function fetchShop() {
+            const res = await fetch('/admin/shop');
+            const items = await res.json();
+            const tbody = document.getElementById('shop-table-body');
+            tbody.innerHTML = '';
+            items.forEach(i => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td>${i.id}</td>
+                        <td>${i.price}</td>
+                        <td>${i.currency}</td>
+                        <td>${i.type}</td>
+                        <td><button class="btn btn-sm btn-danger" onclick="deleteShop('${i.id}')">Delete</button></td>
+                    </tr>`;
+            });
+        }
+        function openShopModal() { new bootstrap.Modal(document.getElementById('shopModal')).show(); }
+        async function saveShopItem() {
+            const id = document.getElementById('shop-id').value;
+            const price = document.getElementById('shop-price').value;
+            const currency = document.getElementById('shop-currency').value;
+            const type = document.getElementById('shop-type').value;
+            await fetch('/admin/shop', {
+                method: 'POST', headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({id, price, currency, type})
+            });
+            location.reload();
+        }
+        async function deleteShop(id) {
+            if(confirm('Delete ' + id + '?')) {
+                await fetch('/admin/shop/' + id, {method: 'DELETE'});
+                fetchShop();
+            }
+        }
+
+        // --- LOOT ---
+        async function fetchLoot() {
+            const res = await fetch('/admin/loot');
+            const items = await res.json();
+            const tbody = document.getElementById('loot-table-body');
+            tbody.innerHTML = '';
+            items.forEach(i => {
+                let parsed = [];
+                try { parsed = JSON.parse(i.items || '[]'); } catch(_) { parsed = []; }
+                if (!Array.isArray(parsed)) {
+                    parsed = Object.entries(parsed).map(([k,v]) => ({ id: k, min: v, max: v }));
+                }
+                const pretty = parsed.map(x => `${x.id}: ${x.min}–${x.max}`).join(', ');
+                tbody.innerHTML += `
+                    <tr>
+                        <td>${i.id}</td>
+                        <td>${pretty || '-'}</td>
+                        <td>
+                            <button class="btn btn-sm btn-secondary" onclick="editLoot('${i.id}')">Edit</button>
+                            <button class="btn btn-sm btn-danger" onclick="deleteLoot('${i.id}')">Delete</button>
+                        </td>
+                    </tr>`;
+            });
+        }
+        function openLootModal() { 
+            document.getElementById('loot-id').value = '';
+            document.getElementById('loot-rows').innerHTML = '';
+            addLootRow(); 
+            new bootstrap.Modal(document.getElementById('lootModal')).show(); 
+        }
+        function addLootRow(row) {
+            const tbody = document.getElementById('loot-rows');
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td><input class="form-control form-control-sm loot-item-id" placeholder="e.g. guardian_book" value="${row?.id||''}"></td>
+                <td style="max-width:100px"><input type="number" class="form-control form-control-sm loot-item-min" value="${row?.min||0}"></td>
+                <td style="max-width:100px"><input type="number" class="form-control form-control-sm loot-item-max" value="${row?.max||0}"></td>
+                <td><button class="btn btn-sm btn-outline-danger" onclick="this.closest('tr').remove()">Remove</button></td>
+            `;
+            tbody.appendChild(tr);
+        }
+        async function saveLootTable() {
+            const id = document.getElementById('loot-id').value;
+            const rows = Array.from(document.querySelectorAll('#loot-rows tr'));
+            const items = rows.map(tr => {
+                const idEl = tr.querySelector('.loot-item-id').value.trim();
+                const minEl = parseInt(tr.querySelector('.loot-item-min').value);
+                const maxEl = parseInt(tr.querySelector('.loot-item-max').value);
+                return { id: idEl, min: minEl, max: maxEl };
+            }).filter(x => x.id);
+            const existing = await (await fetch('/admin/loot')).json();
+            const exists = !!existing.find(x => x.id === id);
+            const method = exists ? 'PUT' : 'POST';
+            const url = exists ? '/admin/loot/' + id : '/admin/loot';
+            await fetch(url, {
+                method, headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ id, items })
+            });
+            location.reload();
+        }
+        async function deleteLoot(id) {
+            if(confirm('Delete ' + id + '?')) {
+                await fetch('/admin/loot/' + id, {method: 'DELETE'});
+                fetchLoot();
+            }
+        }
+        async function editLoot(id) {
+            const res = await fetch('/admin/loot');
+            const items = await res.json();
+            const lt = items.find(x => x.id === id);
+            if (!lt) return;
+            document.getElementById('loot-id').value = lt.id;
+            document.getElementById('loot-rows').innerHTML = '';
+            let parsed = [];
+            try { parsed = JSON.parse(lt.items || '[]'); } catch(_) {}
+            if (!Array.isArray(parsed)) {
+                parsed = Object.entries(parsed).map(([k,v]) => ({ id: k, min: v, max: v }));
+            }
+            parsed.forEach(addLootRow);
+            new bootstrap.Modal(document.getElementById('lootModal')).show();
+        }
+
+        // --- EMOTES ---
+        async function fetchEmotes() {
+            const res = await fetch('/admin/emotes');
+            const items = await res.json();
+            const tbody = document.getElementById('emotes-table-body');
+            tbody.innerHTML = '';
+            items.forEach(i => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td>${i.id}</td>
+                        <td>${i.name}</td>
+                        <td>${i.character}</td>
+                        <td>${i.emotion}</td>
+                        <td>
+                            <button class="btn btn-sm btn-success" onclick="addEmoteToShop('${i.id}')">Add to Shop</button>
+                            <button class="btn btn-sm btn-danger" onclick="deleteEmote('${i.id}')">Delete</button>
+                        </td>
+                    </tr>`;
+            });
+        }
+        function openEmoteModal() { new bootstrap.Modal(document.getElementById('emoteModal')).show(); }
+        async function saveEmote() {
+            const id = document.getElementById('emote-id').value;
+            const name = document.getElementById('emote-name').value;
+            const character = document.getElementById('emote-character').value;
+            const emotion = document.getElementById('emote-emotion').value;
+            await fetch('/admin/emotes', {
+                method: 'POST', headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ id, name, character, emotion })
+            });
+            location.reload();
+        }
+        async function deleteEmote(id) {
+            if (confirm('Delete emote ' + id + '?')) {
+                await fetch('/admin/emotes/' + id, { method: 'DELETE' });
+                fetchEmotes();
+            }
+        }
+        async function addEmoteToShop(id) {
+            await fetch('/admin/emotes/' + id + '/add-to-shop', {
+                method: 'POST', headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ price: 25, currency: 'gems' })
+            });
+            alert('Added to shop with 25 gems');
+        }
+
+        // --- HERO SPELLS ---
+        async function fetchHeroSpells() {
+            const res = await fetch('/admin/herospells');
+            const items = await res.json();
+            const tbody = document.getElementById('herospells-table-body');
+            tbody.innerHTML = '';
+            items.forEach(i => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td>${i.id}</td>
+                        <td>${i.name}</td>
+                        <td>${i.hero}</td>
+                        <td>
+                            <button class="btn btn-sm btn-success" onclick="addHeroSpellToShop('${i.id}')">Add to Shop</button>
+                            <button class="btn btn-sm btn-danger" onclick="deleteHeroSpell('${i.id}')">Delete</button>
+                        </td>
+                    </tr>`;
+            });
+        }
+        function openHeroSpellModal() { new bootstrap.Modal(document.getElementById('herospellModal')).show(); }
+        async function saveHeroSpell() {
+            const id = document.getElementById('hs-id').value;
+            const name = document.getElementById('hs-name').value;
+            const hero = document.getElementById('hs-hero').value;
+            await fetch('/admin/herospells', {
+                method: 'POST', headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ id, name, hero })
+            });
+            location.reload();
+        }
+        async function deleteHeroSpell(id) {
+            if (confirm('Delete hero spell ' + id + '?')) {
+                await fetch('/admin/herospells/' + id, { method: 'DELETE' });
+                fetchHeroSpells();
+            }
+        }
+        async function addHeroSpellToShop(id) {
+            await fetch('/admin/herospells/' + id + '/add-to-shop', {
+                method: 'POST', headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ price: 50, currency: 'coins' })
+            });
+            alert('Added to shop with 50 coins');
+        }
+
+        // --- HEROES ---
+        async function fetchHeroes() {
+            const res = await fetch('/admin/heroes');
+            const items = await res.json();
+            const tbody = document.getElementById('heroes-table-body');
+            tbody.innerHTML = '';
+            items.forEach(i => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td>${i.id}</td>
+                        <td>${i.name}</td>
+                        <td>${i.class}</td>
+                        <td>
+                            <button class="btn btn-sm btn-danger" onclick="deleteHero('${i.id}')">Delete</button>
+                        </td>
+                    </tr>`;
+            });
+        }
+        function openHeroModal() { new bootstrap.Modal(document.getElementById('heroModal')).show(); }
+        async function saveHero() {
+            const id = document.getElementById('hero-id').value;
+            const name = document.getElementById('hero-name').value;
+            const klass = document.getElementById('hero-class').value;
+            await fetch('/admin/heroes', {
+                method: 'POST', headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ id, name, class: klass })
+            });
+            location.reload();
+        }
+        async function deleteHero(id) {
+            if (confirm('Delete hero ' + id + '?')) {
+                await fetch('/admin/heroes/' + id, { method: 'DELETE' });
+                fetchHeroes();
+            }
+        }
+
+        // --- ENDPOINTS ---
+        async function fetchEndpoints() {
+            const res = await fetch('/admin/endpoints');
+            const data = await res.json();
+            const tbody = document.getElementById('endpoints-table-body');
+            tbody.innerHTML = '';
+            data.forEach(i => {
+                let mode = i.mode || 'static';
+                if (mode === 'static') {
+                    try { const cfg = JSON.parse(i.response || '{}'); if (cfg.__builder__) mode = 'builder'; } catch(_) {}
+                }
+                tbody.innerHTML += `
+                    <tr>
+                        <td>${i.path}</td>
+                        <td>${i.method}</td>
+                        <td>${mode}</td>
+                        <td>${i.enabled ? 'Yes' : 'No'}</td>
+                        <td>
+                            <button class="btn btn-sm btn-secondary" onclick="editEndpoint('${i.path}')">Edit</button>
+                            <button class="btn btn-sm ${i.enabled ? 'btn-warning' : 'btn-success'}" onclick="toggleEndpoint('${i.path}','${i.method}',${i.enabled ? 0 : 1})">${i.enabled ? 'Disable' : 'Enable'}</button>
+                            <button class="btn btn-sm btn-danger" onclick="deleteEndpointConfirm('${i.path}')">Delete</button>
+                        </td>
+                    </tr>`;
+            });
+            // Populate shop items for builder modal
+            const sres = await fetch('/admin/shop');
+            const shopItems = await sres.json();
+            const sel = document.getElementById('end-item');
+            sel.innerHTML = '<option value="">None</option>';
+            shopItems.forEach(si => {
+                sel.innerHTML += `<option value="${si.id}">${si.id} (${si.currency} ${si.price})</option>`;
+            });
+            const hsRes = await fetch('/admin/herospells');
+            const heroSpells = await hsRes.json();
+            const selHS = document.getElementById('end-herospell');
+            selHS.innerHTML = '<option value="">None</option>';
+            heroSpells.forEach(hs => {
+                selHS.innerHTML += `<option value="${hs.id}">${hs.id} (${hs.hero})</option>`;
+            });
+            const hRes = await fetch('/admin/heroes');
+            const heroes = await hRes.json();
+            const selH = document.getElementById('end-hero');
+            selH.innerHTML = '<option value="">None</option>';
+            heroes.forEach(h => {
+                selH.innerHTML += `<option value="${h.id}">${h.name} (${h.class})</option>`;
+            });
+            const lootRes = await fetch('/admin/loot');
+            const lootTables = await lootRes.json();
+            const chestLootSel = document.getElementById('chest-loot');
+            if (chestLootSel) {
+                chestLootSel.innerHTML = '<option value="">Select loot table</option>';
+                lootTables.forEach(lt => chestLootSel.innerHTML += `<option value="${lt.id}">${lt.id}</option>`);
+            }
+        }
+        function openEndpointModal() {
+            document.getElementById('end-editing').value = '';
+            document.getElementById('end-path').value = '';
+            document.getElementById('end-method').value = 'GET';
+            document.getElementById('end-enabled').value = '1';
+            document.getElementById('end-mode').value = 'static';
+            updateEndpointMode();
+            new bootstrap.Modal(document.getElementById('endpointModal')).show();
+        }
+        function updateEndpointMode() {
+            const mode = document.getElementById('end-mode').value;
+            document.getElementById('end-static').style.display = mode === 'static' ? '' : 'none';
+            document.getElementById('end-builder').style.display = mode === 'builder' ? '' : 'none';
+            document.getElementById('end-builtin').style.display = mode === 'builtin' ? '' : 'none';
+        }
+        async function saveEndpoint() {
+            const editing = document.getElementById('end-editing').value;
+            const path = document.getElementById('end-path').value;
+            const method = document.getElementById('end-method').value;
+            const enabled = document.getElementById('end-enabled').value === '1';
+            const mode = document.getElementById('end-mode').value;
+            let payloadResponse;
+            let description = '';
+            let headers = {};
+            let bodySchema = {};
+            let responseDoc = {};
+            if (mode === 'static') {
+                const responseStr = document.getElementById('end-response').value;
+                try { payloadResponse = JSON.parse(responseStr); } catch(e) { alert('Invalid JSON'); return; }
+            } else if (mode === 'builder') {
+                const currency = document.getElementById('end-currency').value || null;
+                const itemId = document.getElementById('end-item').value || null;
+                const heroSpellId = document.getElementById('end-herospell').value || null;
+                const heroId = document.getElementById('end-hero').value || null;
+                const includePlayer = document.getElementById('end-include-player').checked;
+                payloadResponse = { __builder__: true, currency, itemId, heroSpellId, heroId, includePlayer };
+            } else {
+                // builtin docs
+                description = document.getElementById('end-desc').value || '';
+                const bearer = document.getElementById('end-bearer').checked;
+                headers = bearer ? { Authorization: "Bearer <accessToken>" } : {};
+                try {
+                    bodySchema = JSON.parse(document.getElementById('end-body').value || '{}');
+                } catch(e) { alert('Invalid Request Body JSON'); return; }
+                try {
+                    responseDoc = JSON.parse(document.getElementById('end-response-doc').value || '{}');
+                } catch(e) { alert('Invalid Response JSON'); return; }
+                payloadResponse = {}; // not used for builtin
+            }
+            const body = { path, method, response: payloadResponse, enabled, mode, description, headers, body: bodySchema, responseDoc };
+            const url = editing ? ('/admin/endpoints/' + encodeURIComponent(path)) : '/admin/endpoints';
+            const methodHttp = editing ? 'PUT' : 'POST';
+            await fetch(url, { method: methodHttp, headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) });
+            location.reload();
+        }
+        async function editEndpoint(path) {
+            const res = await fetch('/admin/endpoints');
+            const data = await res.json();
+            const ep = data.find(c => c.path === path);
+            if (!ep) return;
+            document.getElementById('end-editing').value = path;
+            document.getElementById('end-path').value = ep.path;
+            document.getElementById('end-method').value = ep.method;
+            document.getElementById('end-enabled').value = ep.enabled ? '1' : '0';
+            let mode = ep.mode || 'static';
+            let cfg = {};
+            try { cfg = JSON.parse(ep.response || '{}'); } catch(_) { cfg = {}; }
+            document.getElementById('end-mode').value = mode;
+            updateEndpointMode();
+            if (mode === 'static') {
+                document.getElementById('end-response').value = JSON.stringify(cfg, null, 2);
+            } else if (mode === 'builder') {
+                document.getElementById('end-currency').value = cfg.currency || '';
+                document.getElementById('end-item').value = cfg.itemId || '';
+                document.getElementById('end-herospell').value = cfg.heroSpellId || '';
+                document.getElementById('end-hero').value = cfg.heroId || '';
+                document.getElementById('end-include-player').checked = !!cfg.includePlayer;
+            } else {
+                // builtin
+                document.getElementById('end-desc').value = ep.description || '';
+                let hdrs = {};
+                try { hdrs = ep.headers ? JSON.parse(ep.headers) : {}; } catch(_) { hdrs = {}; }
+                document.getElementById('end-bearer').checked = !!(hdrs && hdrs.Authorization);
+                try { document.getElementById('end-body').value = ep.body ? JSON.stringify(JSON.parse(ep.body), null, 2) : '{}'; } catch(_) { document.getElementById('end-body').value = '{}'; }
+                try { document.getElementById('end-response-doc').value = ep.responseDoc ? JSON.stringify(JSON.parse(ep.responseDoc), null, 2) : '{}'; } catch(_) { document.getElementById('end-response-doc').value = '{}'; }
+            }
+            new bootstrap.Modal(document.getElementById('endpointModal')).show();
+        }
+        async function toggleEndpoint(path, method, enabled) {
+            const res = await fetch('/admin/endpoints');
+            const data = await res.json();
+            const ep = data.find(c => c.path === path && c.method === method);
+            if (!ep) return;
+            let cfg = {};
+            try { cfg = JSON.parse(ep.response || '{}'); } catch(_) {}
+            await fetch('/admin/endpoints/' + encodeURIComponent(path), {
+                method: 'PUT',
+                headers: {'Content-Type':'application/json'},
+                body: JSON.stringify({ method, response: cfg, enabled, mode: ep.mode, description: ep.description, headers: ep.headers ? JSON.parse(ep.headers) : {}, body: ep.body ? JSON.parse(ep.body) : {}, responseDoc: ep.responseDoc ? JSON.parse(ep.responseDoc) : {} })
+            });
+            fetchEndpoints();
+        }
+        async function deleteEndpointConfirm(path) {
+            if (confirm('Are you sure you want to delete endpoint ' + path + '?')) {
+                await fetch('/admin/endpoints/' + encodeURIComponent(path), { method: 'DELETE' });
+                fetchEndpoints();
+            }
+        }
+
+        // --- CHESTS ---
+        async function fetchChests() {
+            const res = await fetch('/admin/chests');
+            const items = await res.json();
+            const tbody = document.getElementById('chests-table-body');
+            tbody.innerHTML = '';
+            items.forEach(i => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td>${i.id}</td>
+                        <td>${i.name}</td>
+                        <td>${i.price}</td>
+                        <td>${i.currency}</td>
+                        <td>${i.loot_table_id}</td>
+                        <td>
+                            <button class="btn btn-sm btn-danger" onclick="deleteChest('${i.id}')">Delete</button>
+                        </td>
+                    </tr>`;
+            });
+        }
+        function openChestModal() { new bootstrap.Modal(document.getElementById('chestModal')).show(); fetchEndpoints(); }
+        async function saveChest() {
+            const id = document.getElementById('chest-id').value;
+            const name = document.getElementById('chest-name').value;
+            const price = parseInt(document.getElementById('chest-price').value);
+            const currency = document.getElementById('chest-currency').value;
+            const loot_table_id = document.getElementById('chest-loot').value;
+            await fetch('/admin/chests', {
+                method: 'POST', headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ id, name, price, currency, loot_table_id })
+            });
+            location.reload();
+        }
+        async function deleteChest(id) {
+            if (confirm('Delete chest ' + id + '?')) {
+                await fetch('/admin/chests/' + id, { method: 'DELETE' });
+                fetchChests();
+            }
+        }
+
+        // Initial load
+        fetchLogs();
+        fetchPlayers();
+        fetchShop();
+        fetchLoot();
+        fetchHeroSpells();
+        fetchHeroes();
+        fetchChests();
+        fetchEmotes();
+        fetchEndpoints();
+        fetchDocs();
+    </script>
+</body>
+</html>

@@ -17,6 +17,30 @@
 <body>
     <div class="container">
         <h1 class="mb-4">Admin Dashboard</h1>
+
+        <div class="card mb-4">
+            <div class="card-header">Authentication</div>
+            <div class="card-body">
+                <form id="admin-login-form" class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label">Email</label>
+                        <input type="email" class="form-control" id="admin-email" placeholder="admin@test.com" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Password</label>
+                        <input type="password" class="form-control" id="admin-password" placeholder="admin123" required>
+                    </div>
+                    <div class="col-md-3 d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary w-100">Login</button>
+                    </div>
+                    <div class="col-md-12">
+                        <div id="auth-status" class="alert alert-warning py-2 mb-0">
+                            Please log in to unlock admin actions.
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
         
         <ul class="nav nav-tabs mb-3" id="adminTabs" role="tablist">
             <li class="nav-item" role="presentation">
@@ -33,6 +57,9 @@
             </li>
             <li class="nav-item" role="presentation">
                 <button class="nav-link" id="emotes-tab" data-bs-toggle="tab" data-bs-target="#emotes" type="button">Emotes</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="settings-tab" data-bs-toggle="tab" data-bs-target="#settings" type="button">Settings</button>
             </li>
             <li class="nav-item" role="presentation">
                 <button class="nav-link" id="herospells-tab" data-bs-toggle="tab" data-bs-target="#herospells" type="button">Hero Spells</button>
@@ -79,6 +106,51 @@
                 </div>
             </div>
 
+            <!-- SETTINGS TAB -->
+            <div class="tab-pane fade" id="settings" role="tabpanel">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <span>Application Settings</span>
+                        <div>
+                            <button class="btn btn-sm btn-primary" onclick="fetchSettings()">Refresh</button>
+                            <button class="btn btn-sm btn-success" onclick="openSettingEditor(null)">New Setting</button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive mb-4">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead>
+                                    <tr><th>Key</th><th>Value</th><th>Updated</th><th></th></tr>
+                                </thead>
+                                <tbody id="settings-table-body">
+                                    <tr><td colspan="4" class="text-center">No data</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <form id="setting-form" class="border rounded p-3 bg-light">
+                            <div class="row g-3">
+                                <div class="col-md-4">
+                                    <label class="form-label">Setting Key</label>
+                                    <input type="text" class="form-control" id="setting-key" required>
+                                </div>
+                                <div class="col-md-8">
+                                    <label class="form-label">Value (JSON)</label>
+                                    <textarea class="form-control font-monospace" id="setting-value" rows="3" placeholder='{"maintenanceMode":false}'></textarea>
+                                </div>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center mt-3">
+                                <small class="text-muted">Values are stored as JSON. Strings should include quotes.</small>
+                                <div>
+                                    <button type="button" class="btn btn-outline-secondary me-2" onclick="openSettingEditor(null)">Clear</button>
+                                    <button type="submit" class="btn btn-primary">Save Setting</button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
             <!-- PLAYERS TAB -->
             <div class="tab-pane fade" id="players" role="tabpanel">
                 <div class="card">
@@ -121,7 +193,7 @@
                     <div class="card-body p-0">
                         <table class="table table-hover mb-0">
                             <thead>
-                                <tr><th>ID</th><th>Price</th><th>Currency</th><th>Type</th><th>Actions</th></tr>
+                                <tr><th>Item Key</th><th>Name</th><th>Price (Coins)</th><th>Max Stack</th><th>Active</th><th>Actions</th></tr>
                             </thead>
                             <tbody id="shop-table-body"></tbody>
                         </table>
@@ -154,7 +226,7 @@
             <div class="tab-pane fade" id="emotes" role="tabpanel">
                 <div class="card">
                     <div class="card-header d-flex justify-content-between align-items-center">
-                        <span>Game Emotes Catalog</span>
+                        <span>Shop Emotes</span>
                         <div>
                             <button class="btn btn-sm btn-primary" onclick="fetchEmotes()">Refresh</button>
                             <button class="btn btn-sm btn-success" onclick="openEmoteModal()">Add Emote</button>
@@ -163,7 +235,7 @@
                     <div class="card-body p-0">
                         <table class="table table-hover mb-0">
                             <thead>
-                                <tr><th>ID</th><th>Name</th><th>Character</th><th>Emotion</th><th>Actions</th></tr>
+                                <tr><th>Emote Key</th><th>Name</th><th>Price (Gems)</th><th>Active</th><th>Actions</th></tr>
                             </thead>
                             <tbody id="emotes-table-body"></tbody>
                         </table>
@@ -337,13 +409,18 @@
             <div class="modal-content">
                 <div class="modal-header"><h5 class="modal-title">Shop Item</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
                 <div class="modal-body">
-                    <div class="mb-3"><label class="form-label">ID (e.g. book_1)</label><input type="text" class="form-control" id="shop-id"></div>
-                    <div class="mb-3"><label class="form-label">Price</label><input type="number" class="form-control" id="shop-price"></div>
-                    <div class="mb-3"><label class="form-label">Currency</label>
-                        <select class="form-control" id="shop-currency"><option value="coins">Coins</option><option value="gems">Gems</option></select>
+                    <input type="hidden" id="shop-editing-key">
+                    <div class="mb-3"><label class="form-label">Item Key (e.g. guardian_book)</label><input type="text" class="form-control" id="shop-id"></div>
+                    <div class="mb-3"><label class="form-label">Display Name</label><input type="text" class="form-control" id="shop-name"></div>
+                    <div class="mb-3"><label class="form-label">Price (Coins)</label><input type="number" min="0" class="form-control" id="shop-price"></div>
+                    <div class="mb-3"><label class="form-label">Max Stack</label><input type="number" min="1" class="form-control" id="shop-max" value="9999"></div>
+                    <div class="form-check form-switch mb-3">
+                        <input class="form-check-input" type="checkbox" id="shop-active" checked>
+                        <label class="form-check-label" for="shop-active">Active</label>
                     </div>
-                    <div class="mb-3"><label class="form-label">Type</label>
-                        <select class="form-control" id="shop-type"><option value="item">Item</option><option value="emote">Emote</option></select>
+                    <div class="mb-3">
+                        <label class="form-label">Metadata (JSON)</label>
+                        <textarea class="form-control" id="shop-metadata" rows="3" placeholder='{"rarity":"rare"}'></textarea>
                     </div>
                 </div>
                 <div class="modal-footer"><button class="btn btn-primary" onclick="saveShopItem()">Save</button></div>
@@ -415,10 +492,18 @@
             <div class="modal-content">
                 <div class="modal-header"><h5 class="modal-title">Emote</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
                 <div class="modal-body">
-                    <div class="mb-3"><label class="form-label">ID</label><input type="text" class="form-control" id="emote-id"></div>
-                    <div class="mb-3"><label class="form-label">Name</label><input type="text" class="form-control" id="emote-name"></div>
-                    <div class="mb-3"><label class="form-label">Character</label><input type="text" class="form-control" id="emote-character"></div>
-                    <div class="mb-3"><label class="form-label">Emotion</label><input type="text" class="form-control" id="emote-emotion"></div>
+                    <input type="hidden" id="emote-editing-key">
+                    <div class="mb-3"><label class="form-label">Emote Key</label><input type="text" class="form-control" id="emote-id"></div>
+                    <div class="mb-3"><label class="form-label">Display Name</label><input type="text" class="form-control" id="emote-name"></div>
+                    <div class="mb-3"><label class="form-label">Price (Gems)</label><input type="number" min="0" class="form-control" id="emote-price"></div>
+                    <div class="form-check form-switch mb-3">
+                        <input class="form-check-input" type="checkbox" id="emote-active" checked>
+                        <label class="form-check-label" for="emote-active">Active</label>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Metadata (JSON)</label>
+                        <textarea class="form-control" id="emote-metadata" rows="3" placeholder='{"character":"Raticus"}'></textarea>
+                    </div>
                 </div>
                 <div class="modal-footer"><button class="btn btn-primary" onclick="saveEmote()">Save</button></div>
             </div>
@@ -485,11 +570,206 @@
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
+        const API_BASE = "";
+        let authState = { accessToken: null, user: null };
+
+        const authStatusEl = document.getElementById('auth-status');
+        const loginFormEl = document.getElementById('admin-login-form');
+        loginFormEl.addEventListener('submit', onAdminLogin);
+
+        function setAuthStatus(message, type = 'warning') {
+            authStatusEl.textContent = message;
+            authStatusEl.className = `alert alert-${type} py-2 mb-0`;
+        }
+
+        // --- SETTINGS ---
+        let currentSettings = [];
+        const settingsTableBody = document.getElementById('settings-table-body');
+        const settingForm = document.getElementById('setting-form');
+        settingForm.addEventListener('submit', onSettingSubmit);
+
+        async function fetchSettings() {
+            if (!requireAuthGuard()) return;
+            try {
+                currentSettings = await apiFetch('/v1/admin/settings');
+                renderSettingsTable();
+            } catch (err) {
+                console.error(err);
+                alert('Failed to load settings');
+            }
+        }
+
+        function renderSettingsTable() {
+            settingsTableBody.innerHTML = '';
+            if (!currentSettings.length) {
+                settingsTableBody.innerHTML = '<tr><td colspan="4" class="text-center">No settings found</td></tr>';
+                return;
+            }
+
+            currentSettings.forEach((setting) => {
+                const row = document.createElement('tr');
+                const prettyValue = typeof setting.value === 'string' ? setting.value : JSON.stringify(setting.value, null, 0);
+                row.innerHTML = `
+                    <td class="fw-semibold">${setting.key}</td>
+                    <td><code>${escapeHtml(prettyValue)}</code></td>
+                    <td><small>${setting.updatedAt ? new Date(setting.updatedAt).toLocaleString() : '-'}</small></td>
+                    <td class="text-end">
+                        <button class="btn btn-sm btn-outline-secondary me-2" onclick="openSettingEditor('${setting.key}')">Edit</button>
+                    </td>
+                `;
+                settingsTableBody.appendChild(row);
+            });
+        }
+
+        function openSettingEditor(settingKey) {
+            if (!requireAuthGuard()) return;
+            const keyInput = document.getElementById('setting-key');
+            const valueInput = document.getElementById('setting-value');
+            if (!settingKey) {
+                keyInput.value = '';
+                keyInput.readOnly = false;
+                valueInput.value = '';
+                return;
+            }
+
+            const setting = currentSettings.find((s) => s.key === settingKey);
+            keyInput.value = setting?.key || '';
+            keyInput.readOnly = true;
+            try {
+                valueInput.value = setting ? JSON.stringify(setting.value, null, 2) : '';
+            } catch (err) {
+                valueInput.value = setting?.value ?? '';
+            }
+        }
+
+        async function onSettingSubmit(event) {
+            event.preventDefault();
+            if (!requireAuthGuard()) return;
+            const key = document.getElementById('setting-key').value.trim();
+            const valueRaw = document.getElementById('setting-value').value.trim();
+            if (!key) {
+                alert('Setting key is required');
+                return;
+            }
+            let parsedValue;
+            try {
+                parsedValue = valueRaw ? JSON.parse(valueRaw) : null;
+            } catch (err) {
+                alert('Invalid JSON value');
+                return;
+            }
+
+            try {
+                await apiFetch(`/v1/admin/settings/${encodeURIComponent(key)}`, {
+                    method: 'PUT',
+                    body: { value: parsedValue }
+                });
+                setAuthStatus(`Setting "${key}" saved`, 'success');
+                openSettingEditor(null);
+                fetchSettings();
+            } catch (err) {
+                console.error(err);
+                alert('Failed to save setting');
+            }
+        }
+
+        function escapeHtml(str) {
+            if (typeof str !== 'string') {
+                str = String(str ?? '');
+            }
+            return str
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;');
+        }
+
+        function authHeaders(extra = {}) {
+            const headers = { ...extra };
+            if (authState.accessToken) {
+                headers['Authorization'] = `Bearer ${authState.accessToken}`;
+            }
+            return headers;
+        }
+
+        async function apiFetch(path, options = {}) {
+            const { method = 'GET', headers = {}, body } = options;
+            const finalHeaders = authHeaders(headers);
+            let finalBody = body;
+            if (body && !(body instanceof FormData)) {
+                finalHeaders['Content-Type'] = 'application/json';
+                finalBody = JSON.stringify(body);
+            }
+            const res = await fetch(`${API_BASE}${path}`, {
+                method,
+                headers: finalHeaders,
+                body: finalBody,
+            });
+            const text = await res.text();
+            let data;
+            try { data = text ? JSON.parse(text) : null; } catch { data = text; }
+            if (res.status === 401 || res.status === 403) {
+                authState = { accessToken: null, user: null };
+                setAuthStatus('Session expired or unauthorized. Please log in again.', 'warning');
+                throw new Error('UNAUTHORIZED');
+            }
+            if (!res.ok) {
+                const err = new Error(data?.error || 'Request failed');
+                err.response = data;
+                throw err;
+            }
+            return data;
+        }
+
+        async function onAdminLogin(event) {
+            event.preventDefault();
+            const email = document.getElementById('admin-email').value;
+            const password = document.getElementById('admin-password').value;
+            try {
+                const loginData = await apiFetch('/v1/auth/login', {
+                    method: 'POST',
+                    body: { email, password }
+                });
+                authState.accessToken = loginData.accessToken;
+                authState.user = { id: loginData.userId, username: loginData.username };
+                const me = await apiFetch('/v1/player/me');
+                authState.user.role = me?.role || 'player';
+                if (authState.user.role !== 'admin') {
+                    authState = { accessToken: null, user: null };
+                    setAuthStatus('This account is not an admin.', 'danger');
+                    return;
+                }
+                setAuthStatus(`Logged in as ${authState.user.username}`, 'success');
+                loadProtectedData();
+            } catch (err) {
+                console.error(err);
+                setAuthStatus('Login failed. Check credentials.', 'danger');
+            }
+        }
+
+        function requireAuthGuard() {
+            if (!authState.accessToken) {
+                setAuthStatus('Please log in to manage data.', 'warning');
+                return false;
+            }
+            return true;
+        }
+
+        function loadProtectedData() {
+            fetchShop();
+            fetchEmotes();
+            fetchSettings();
+            fetchPlayers();
+            fetchLoot();
+            fetchHeroSpells();
+            fetchHeroes();
+            fetchChests();
+        }
+
         // --- LOGS ---
         async function fetchLogs() {
+            if (!authState.accessToken) return;
             try {
-                const res = await fetch('/admin/logs');
-                const logs = await res.json();
+                const logs = await apiFetch('/admin/logs');
                 const tbody = document.getElementById('logs-table-body');
                 tbody.innerHTML = '';
                 
@@ -503,9 +783,8 @@
                     else if (log.status >= 400 && log.status < 500) statusClass = 'text-warning';
                     else if (log.status >= 500) statusClass = 'text-danger';
 
-                    const bodyPreview = log.body && Object.keys(log.body).length > 0 
-                        ? JSON.stringify(log.body).substring(0, 50) + (JSON.stringify(log.body).length > 50 ? '...' : '') 
-                        : '-';
+                    const bodyPreview = log.bodySummary || '-';
+                    const keyTitle = log.bodyKeys && log.bodyKeys.length ? `Keys: ${log.bodyKeys.join(', ')}` : 'Keys: -';
                     
                     tr.innerHTML = `
                         <td>${new Date(log.timestamp).toLocaleTimeString()}</td>
@@ -513,7 +792,7 @@
                         <td class="${methodClass}">${log.method}</td>
                         <td>${log.path}</td>
                         <td>${log.duration ? log.duration + 'ms' : '-'}</td>
-                        <td title="${JSON.stringify(log.body, null, 2)}">${bodyPreview}</td>
+                        <td title="${escapeHtml(keyTitle)}">${escapeHtml(bodyPreview)}</td>
                     `;
                     tbody.appendChild(tr);
                 });
@@ -524,9 +803,9 @@
 
         // --- DOCS ---
         async function fetchDocs() {
+            if (!authState.accessToken) return;
             try {
-                const res = await fetch('/admin/docs');
-                const docs = await res.json();
+                const docs = await apiFetch('/admin/docs');
                 const container = document.getElementById('docs-container');
                 container.innerHTML = '';
 
@@ -569,13 +848,25 @@
 
         // --- PLAYERS ---
         let currentPlayers = [];
+        let playersMeta = { total: 0, limit: 0, offset: 0 };
+        let currentEndpoints = [];
+        let builderShopItems = [];
+        let builderHeroSpells = [];
+        let builderHeroes = [];
         
         async function fetchPlayers() {
+            if (!requireAuthGuard()) return;
             try {
-                const res = await fetch('/admin/players');
-                currentPlayers = await res.json();
+                const payload = await apiFetch('/v1/admin/players');
+                currentPlayers = payload.players || [];
+                playersMeta = {
+                    total: payload.total ?? currentPlayers.length,
+                    limit: payload.limit ?? currentPlayers.length,
+                    offset: payload.offset ?? 0,
+                };
                 renderPlayersTable();
             } catch (e) {
+                console.error(e);
                 alert("Failed to fetch players");
             }
         }
@@ -587,7 +878,7 @@
             currentPlayers.forEach(p => {
                 const tr = document.createElement('tr');
                 tr.innerHTML = `
-                    <td><small>${p.id.substring(0,8)}...</small></td>
+                    <td><small>${String(p.id).substring(0,8)}...</small></td>
                     <td><strong>${p.username || 'Unknown'}</strong></td>
                     <td>${p.email}</td>
                     <td>${p.coins}</td>
@@ -630,111 +921,172 @@
 
         async function savePlayerChanges() {
             const id = document.getElementById('edit-id').value;
+            if (!requireAuthGuard()) return;
             const updates = {
                 username: document.getElementById('edit-username').value,
-                coins: parseInt(document.getElementById('edit-coins').value),
-                gems: parseInt(document.getElementById('edit-gems').value),
-                items_owned: document.getElementById('edit-items-owned').value,
-                emotes_owned: document.getElementById('edit-emotes-owned').value,
-                minions_owned: document.getElementById('edit-minions-owned').value
+                coins: parseInt(document.getElementById('edit-coins').value, 10),
+                gems: parseInt(document.getElementById('edit-gems').value, 10),
             };
 
-            // Basic JSON validation
             try {
-                JSON.parse(updates.items_owned);
-                JSON.parse(updates.emotes_owned);
-                JSON.parse(updates.minions_owned);
+                updates.items_owned = JSON.parse(document.getElementById('edit-items-owned').value || '{}');
+                updates.emotes_owned = JSON.parse(document.getElementById('edit-emotes-owned').value || '[]');
+                updates.minions_owned = JSON.parse(document.getElementById('edit-minions-owned').value || '[]');
             } catch (e) {
                 alert("Invalid JSON in one of the fields!");
                 return;
             }
 
+            if (Number.isNaN(updates.coins)) delete updates.coins;
+            if (Number.isNaN(updates.gems)) delete updates.gems;
+
             try {
-                const res = await fetch(`/admin/players/${id}`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(updates)
+                await apiFetch(`/v1/admin/players/${encodeURIComponent(id)}`, {
+                    method: 'PATCH',
+                    body: updates
                 });
-                
-                if (res.ok) {
-                    editModal.hide();
-                    fetchPlayers(); // Refresh list
-                    alert("Player updated successfully!");
-                } else {
-                    alert("Failed to update player.");
-                }
+                editModal.hide();
+                fetchPlayers();
+                alert("Player updated successfully!");
             } catch (e) {
                 console.error(e);
-                alert("Error updating player.");
+                alert("Failed to update player.");
             }
         }
 
         // Poll logs every 2 seconds if tab is active
         setInterval(() => {
-            if (document.getElementById('logs').classList.contains('active')) {
+            if (authState.accessToken && document.getElementById('logs').classList.contains('active')) {
                 fetchLogs();
             }
         }, 2000);
 
         // --- SHOP ---
         async function fetchShop() {
-            const res = await fetch('/admin/shop');
-            const items = await res.json();
-            const tbody = document.getElementById('shop-table-body');
-            tbody.innerHTML = '';
-            items.forEach(i => {
-                tbody.innerHTML += `
-                    <tr>
-                        <td>${i.id}</td>
-                        <td>${i.price}</td>
-                        <td>${i.currency}</td>
-                        <td>${i.type}</td>
-                        <td><button class="btn btn-sm btn-danger" onclick="deleteShop('${i.id}')">Delete</button></td>
-                    </tr>`;
-            });
+            if (!requireAuthGuard()) return;
+            try {
+                const items = await apiFetch('/v1/admin/shop/items');
+                const tbody = document.getElementById('shop-table-body');
+                tbody.innerHTML = '';
+                items.forEach(item => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td>${item.item_key}</td>
+                        <td>${item.display_name}</td>
+                        <td>${item.price_coins}</td>
+                        <td>${item.max_stack}</td>
+                        <td>${item.is_active ? 'Yes' : 'No'}</td>
+                        <td>
+                            <button class="btn btn-sm btn-outline-secondary me-2" onclick="openShopModal('${item.item_key}')">Edit</button>
+                            <button class="btn btn-sm btn-danger" onclick="deleteShop('${item.item_key}')">Delete</button>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            } catch (e) {
+                console.error(e);
+                alert('Failed to load shop items');
+            }
         }
-        function openShopModal() { new bootstrap.Modal(document.getElementById('shopModal')).show(); }
+
+        function openShopModal(itemKey) {
+            if (!requireAuthGuard()) return;
+            const modalEl = document.getElementById('shopModal');
+            const modal = new bootstrap.Modal(modalEl);
+            document.getElementById('shop-editing-key').value = itemKey || '';
+            document.getElementById('shop-id').value = itemKey || '';
+            document.getElementById('shop-id').readOnly = !!itemKey;
+            document.getElementById('shop-name').value = '';
+            document.getElementById('shop-price').value = 0;
+            document.getElementById('shop-max').value = 9999;
+            document.getElementById('shop-active').checked = true;
+            document.getElementById('shop-metadata').value = '';
+
+            if (itemKey) {
+                apiFetch('/v1/admin/shop/items')
+                    .then(items => items.find(it => it.item_key === itemKey))
+                    .then(item => {
+                        if (!item) return;
+                        document.getElementById('shop-name').value = item.display_name;
+                        document.getElementById('shop-price').value = item.price_coins;
+                        document.getElementById('shop-max').value = item.max_stack;
+                        document.getElementById('shop-active').checked = !!item.is_active;
+                        document.getElementById('shop-metadata').value = JSON.stringify(item.metadata || {}, null, 2);
+                    })
+                    .catch(console.error);
+            }
+
+            modal.show();
+        }
+
         async function saveShopItem() {
-            const id = document.getElementById('shop-id').value;
-            const price = document.getElementById('shop-price').value;
-            const currency = document.getElementById('shop-currency').value;
-            const type = document.getElementById('shop-type').value;
-            await fetch('/admin/shop', {
-                method: 'POST', headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({id, price, currency, type})
-            });
-            location.reload();
-        }
-        async function deleteShop(id) {
-            if(confirm('Delete ' + id + '?')) {
-                await fetch('/admin/shop/' + id, {method: 'DELETE'});
+            if (!requireAuthGuard()) return;
+            const itemKey = document.getElementById('shop-id').value.trim();
+            const displayName = document.getElementById('shop-name').value.trim();
+            const priceCoins = Number(document.getElementById('shop-price').value);
+            const maxStack = Number(document.getElementById('shop-max').value);
+            const isActive = document.getElementById('shop-active').checked;
+            let metadata = {};
+            const metadataRaw = document.getElementById('shop-metadata').value.trim();
+            if (metadataRaw) {
+                try { metadata = JSON.parse(metadataRaw); }
+                catch { alert('Invalid metadata JSON'); return; }
+            }
+            try {
+                await apiFetch('/v1/admin/shop/items', {
+                    method: 'POST',
+                    body: { itemKey, displayName, priceCoins, maxStack, isActive, metadata }
+                });
+                bootstrap.Modal.getInstance(document.getElementById('shopModal')).hide();
                 fetchShop();
+            } catch (e) {
+                console.error(e);
+                alert('Failed to save item');
+            }
+        }
+
+        async function deleteShop(itemKey) {
+            if (!requireAuthGuard()) return;
+            if (!confirm(`Delete ${itemKey}?`)) return;
+            try {
+                await apiFetch(`/v1/admin/shop/items/${encodeURIComponent(itemKey)}`, { method: 'DELETE' });
+                fetchShop();
+            } catch (e) {
+                console.error(e);
+                alert('Failed to delete item');
             }
         }
 
         // --- LOOT ---
+        let currentLootTables = [];
+
         async function fetchLoot() {
-            const res = await fetch('/admin/loot');
-            const items = await res.json();
-            const tbody = document.getElementById('loot-table-body');
-            tbody.innerHTML = '';
-            items.forEach(i => {
-                let parsed = [];
-                try { parsed = JSON.parse(i.items || '[]'); } catch(_) { parsed = []; }
-                if (!Array.isArray(parsed)) {
-                    parsed = Object.entries(parsed).map(([k,v]) => ({ id: k, min: v, max: v }));
-                }
-                const pretty = parsed.map(x => `${x.id}: ${x.min}–${x.max}`).join(', ');
-                tbody.innerHTML += `
-                    <tr>
-                        <td>${i.id}</td>
-                        <td>${pretty || '-'}</td>
-                        <td>
-                            <button class="btn btn-sm btn-secondary" onclick="editLoot('${i.id}')">Edit</button>
-                            <button class="btn btn-sm btn-danger" onclick="deleteLoot('${i.id}')">Delete</button>
-                        </td>
-                    </tr>`;
-            });
+            if (!requireAuthGuard()) return;
+            try {
+                currentLootTables = await apiFetch('/v1/admin/loot');
+                const tbody = document.getElementById('loot-table-body');
+                tbody.innerHTML = '';
+                currentLootTables.forEach(i => {
+                    let parsed = [];
+                    try { parsed = JSON.parse(i.items || '[]'); } catch(_) { parsed = []; }
+                    if (!Array.isArray(parsed)) {
+                        parsed = Object.entries(parsed).map(([k,v]) => ({ id: k, min: v, max: v }));
+                    }
+                    const pretty = parsed.map(x => `${x.id || 'pick'}: ${x.min ?? '-'}–${x.max ?? '-'}`).join(', ');
+                    tbody.innerHTML += `
+                        <tr>
+                            <td>${i.id}</td>
+                            <td>${pretty || '-'}</td>
+                            <td>
+                                <button class="btn btn-sm btn-secondary" onclick="editLoot('${i.id}')">Edit</button>
+                                <button class="btn btn-sm btn-danger" onclick="deleteLoot('${i.id}')">Delete</button>
+                            </td>
+                        </tr>`;
+                });
+            } catch (e) {
+                console.error(e);
+                alert('Failed to fetch loot tables');
+            }
         }
         function openLootModal() { 
             document.getElementById('loot-id').value = '';
@@ -754,6 +1106,7 @@
             tbody.appendChild(tr);
         }
         async function saveLootTable() {
+            if (!requireAuthGuard()) return;
             const id = document.getElementById('loot-id').value;
             const rows = Array.from(document.querySelectorAll('#loot-rows tr'));
             const items = rows.map(tr => {
@@ -762,26 +1115,39 @@
                 const maxEl = parseInt(tr.querySelector('.loot-item-max').value);
                 return { id: idEl, min: minEl, max: maxEl };
             }).filter(x => x.id);
-            const existing = await (await fetch('/admin/loot')).json();
-            const exists = !!existing.find(x => x.id === id);
+            const exists = currentLootTables.find(x => x.id === id);
+            const endpoint = exists ? `/v1/admin/loot/${encodeURIComponent(id)}` : '/v1/admin/loot';
             const method = exists ? 'PUT' : 'POST';
-            const url = exists ? '/admin/loot/' + id : '/admin/loot';
-            await fetch(url, {
-                method, headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({ id, items })
-            });
-            location.reload();
+            try {
+                await apiFetch(endpoint, {
+                    method,
+                    body: { id, items }
+                });
+                bootstrap.Modal.getInstance(document.getElementById('lootModal')).hide();
+                fetchLoot();
+            } catch (e) {
+                console.error(e);
+                alert('Failed to save loot table');
+            }
         }
         async function deleteLoot(id) {
+            if (!requireAuthGuard()) return;
             if(confirm('Delete ' + id + '?')) {
-                await fetch('/admin/loot/' + id, {method: 'DELETE'});
-                fetchLoot();
+                try {
+                    await apiFetch(`/v1/admin/loot/${encodeURIComponent(id)}`, { method: 'DELETE' });
+                    fetchLoot();
+                } catch (e) {
+                    console.error(e);
+                    alert('Failed to delete loot table');
+                }
             }
         }
         async function editLoot(id) {
-            const res = await fetch('/admin/loot');
-            const items = await res.json();
-            const lt = items.find(x => x.id === id);
+            if (!requireAuthGuard()) return;
+            if (!currentLootTables.length) {
+                await fetchLoot();
+            }
+            const lt = currentLootTables.find(x => x.id === id);
             if (!lt) return;
             document.getElementById('loot-id').value = lt.id;
             document.getElementById('loot-rows').innerHTML = '';
@@ -796,191 +1162,296 @@
 
         // --- EMOTES ---
         async function fetchEmotes() {
-            const res = await fetch('/admin/emotes');
-            const items = await res.json();
-            const tbody = document.getElementById('emotes-table-body');
-            tbody.innerHTML = '';
-            items.forEach(i => {
-                tbody.innerHTML += `
-                    <tr>
-                        <td>${i.id}</td>
-                        <td>${i.name}</td>
-                        <td>${i.character}</td>
-                        <td>${i.emotion}</td>
+            if (!requireAuthGuard()) return;
+            try {
+                const emotes = await apiFetch('/v1/admin/shop/emotes');
+                const tbody = document.getElementById('emotes-table-body');
+                tbody.innerHTML = '';
+                emotes.forEach(emote => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td>${emote.emote_key}</td>
+                        <td>${emote.display_name}</td>
+                        <td>${emote.price_gems}</td>
+                        <td>${emote.is_active ? 'Yes' : 'No'}</td>
                         <td>
-                            <button class="btn btn-sm btn-success" onclick="addEmoteToShop('${i.id}')">Add to Shop</button>
-                            <button class="btn btn-sm btn-danger" onclick="deleteEmote('${i.id}')">Delete</button>
+                            <button class="btn btn-sm btn-outline-secondary me-2" onclick="openEmoteModal('${emote.emote_key}')">Edit</button>
+                            <button class="btn btn-sm btn-danger" onclick="deleteEmote('${emote.emote_key}')">Delete</button>
                         </td>
-                    </tr>`;
-            });
-        }
-        function openEmoteModal() { new bootstrap.Modal(document.getElementById('emoteModal')).show(); }
-        async function saveEmote() {
-            const id = document.getElementById('emote-id').value;
-            const name = document.getElementById('emote-name').value;
-            const character = document.getElementById('emote-character').value;
-            const emotion = document.getElementById('emote-emotion').value;
-            await fetch('/admin/emotes', {
-                method: 'POST', headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({ id, name, character, emotion })
-            });
-            location.reload();
-        }
-        async function deleteEmote(id) {
-            if (confirm('Delete emote ' + id + '?')) {
-                await fetch('/admin/emotes/' + id, { method: 'DELETE' });
-                fetchEmotes();
+                    `;
+                    tbody.appendChild(tr);
+                });
+            } catch (e) {
+                console.error(e);
+                alert('Failed to load emotes');
             }
         }
-        async function addEmoteToShop(id) {
-            await fetch('/admin/emotes/' + id + '/add-to-shop', {
-                method: 'POST', headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({ price: 25, currency: 'gems' })
-            });
-            alert('Added to shop with 25 gems');
+
+        function openEmoteModal(emoteKey) {
+            if (!requireAuthGuard()) return;
+            const modalEl = document.getElementById('emoteModal');
+            const modal = new bootstrap.Modal(modalEl);
+            document.getElementById('emote-editing-key').value = emoteKey || '';
+            document.getElementById('emote-id').value = emoteKey || '';
+            document.getElementById('emote-id').readOnly = !!emoteKey;
+            document.getElementById('emote-name').value = '';
+            document.getElementById('emote-price').value = 0;
+            document.getElementById('emote-active').checked = true;
+            document.getElementById('emote-metadata').value = '';
+
+            if (emoteKey) {
+                apiFetch('/v1/admin/shop/emotes')
+                    .then(emotes => emotes.find(e => e.emote_key === emoteKey))
+                    .then(emote => {
+                        if (!emote) return;
+                        document.getElementById('emote-name').value = emote.display_name;
+                        document.getElementById('emote-price').value = emote.price_gems;
+                        document.getElementById('emote-active').checked = !!emote.is_active;
+                        document.getElementById('emote-metadata').value = JSON.stringify(emote.metadata || {}, null, 2);
+                    })
+                    .catch(console.error);
+            }
+
+            modal.show();
+        }
+
+        async function saveEmote() {
+            if (!requireAuthGuard()) return;
+            const emoteKey = document.getElementById('emote-id').value.trim();
+            const displayName = document.getElementById('emote-name').value.trim();
+            const priceGems = Number(document.getElementById('emote-price').value);
+            const isActive = document.getElementById('emote-active').checked;
+            let metadata = {};
+            const metadataRaw = document.getElementById('emote-metadata').value.trim();
+            if (metadataRaw) {
+                try { metadata = JSON.parse(metadataRaw); }
+                catch { alert('Invalid metadata JSON'); return; }
+            }
+            try {
+                await apiFetch('/v1/admin/shop/emotes', {
+                    method: 'POST',
+                    body: { emoteKey, displayName, priceGems, isActive, metadata }
+                });
+                bootstrap.Modal.getInstance(document.getElementById('emoteModal')).hide();
+                fetchEmotes();
+            } catch (e) {
+                console.error(e);
+                alert('Failed to save emote');
+            }
+        }
+
+        async function deleteEmote(emoteKey) {
+            if (!requireAuthGuard()) return;
+            if (!confirm(`Delete ${emoteKey}?`)) return;
+            try {
+                await apiFetch(`/v1/admin/shop/emotes/${encodeURIComponent(emoteKey)}`, { method: 'DELETE' });
+                fetchEmotes();
+            } catch (e) {
+                console.error(e);
+                alert('Failed to delete emote');
+            }
         }
 
         // --- HERO SPELLS ---
         async function fetchHeroSpells() {
-            const res = await fetch('/admin/herospells');
-            const items = await res.json();
-            const tbody = document.getElementById('herospells-table-body');
-            tbody.innerHTML = '';
-            items.forEach(i => {
-                tbody.innerHTML += `
-                    <tr>
-                        <td>${i.id}</td>
-                        <td>${i.name}</td>
-                        <td>${i.hero}</td>
-                        <td>
-                            <button class="btn btn-sm btn-success" onclick="addHeroSpellToShop('${i.id}')">Add to Shop</button>
-                            <button class="btn btn-sm btn-danger" onclick="deleteHeroSpell('${i.id}')">Delete</button>
-                        </td>
-                    </tr>`;
-            });
+            if (!requireAuthGuard()) return;
+            try {
+                const items = await apiFetch('/v1/admin/herospells');
+                const tbody = document.getElementById('herospells-table-body');
+                tbody.innerHTML = '';
+                items.forEach(i => {
+                    tbody.innerHTML += `
+                        <tr>
+                            <td>${i.id}</td>
+                            <td>${i.name}</td>
+                            <td>${i.hero}</td>
+                            <td>
+                                <button class="btn btn-sm btn-success" onclick="addHeroSpellToShop('${i.id}')">Add to Shop</button>
+                                <button class="btn btn-sm btn-danger" onclick="deleteHeroSpell('${i.id}')">Delete</button>
+                            </td>
+                        </tr>`;
+                });
+            } catch (e) {
+                console.error(e);
+                alert('Failed to load hero spells');
+            }
         }
-        function openHeroSpellModal() { new bootstrap.Modal(document.getElementById('herospellModal')).show(); }
+        function openHeroSpellModal() { if (!requireAuthGuard()) return; new bootstrap.Modal(document.getElementById('herospellModal')).show(); }
         async function saveHeroSpell() {
-            const id = document.getElementById('hs-id').value;
-            const name = document.getElementById('hs-name').value;
-            const hero = document.getElementById('hs-hero').value;
-            await fetch('/admin/herospells', {
-                method: 'POST', headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({ id, name, hero })
-            });
-            location.reload();
+            if (!requireAuthGuard()) return;
+            const id = document.getElementById('hs-id').value.trim();
+            const name = document.getElementById('hs-name').value.trim();
+            const hero = document.getElementById('hs-hero').value.trim();
+            if (!id || !name || !hero) {
+                alert('All fields are required');
+                return;
+            }
+            try {
+                await apiFetch('/v1/admin/herospells', {
+                    method: 'POST',
+                    body: { id, name, hero }
+                });
+                bootstrap.Modal.getInstance(document.getElementById('herospellModal')).hide();
+                fetchHeroSpells();
+            } catch (e) {
+                console.error(e);
+                alert('Failed to save hero spell');
+            }
         }
         async function deleteHeroSpell(id) {
+            if (!requireAuthGuard()) return;
             if (confirm('Delete hero spell ' + id + '?')) {
-                await fetch('/admin/herospells/' + id, { method: 'DELETE' });
-                fetchHeroSpells();
+                try {
+                    await apiFetch(`/v1/admin/herospells/${encodeURIComponent(id)}`, { method: 'DELETE' });
+                    fetchHeroSpells();
+                } catch (e) {
+                    console.error(e);
+                    alert('Failed to delete hero spell');
+                }
             }
         }
         async function addHeroSpellToShop(id) {
-            await fetch('/admin/herospells/' + id + '/add-to-shop', {
-                method: 'POST', headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({ price: 50, currency: 'coins' })
-            });
-            alert('Added to shop with 50 coins');
+            if (!requireAuthGuard()) return;
+            try {
+                await apiFetch(`/v1/admin/herospells/${encodeURIComponent(id)}/add-to-shop`, {
+                    method: 'POST',
+                    body: { priceCoins: 50, maxStack: 1 }
+                });
+                alert('Hero spell added to shop');
+            } catch (e) {
+                console.error(e);
+                alert('Failed to add hero spell to shop');
+            }
         }
 
         // --- HEROES ---
         async function fetchHeroes() {
-            const res = await fetch('/admin/heroes');
-            const items = await res.json();
-            const tbody = document.getElementById('heroes-table-body');
-            tbody.innerHTML = '';
-            items.forEach(i => {
-                tbody.innerHTML += `
-                    <tr>
-                        <td>${i.id}</td>
-                        <td>${i.name}</td>
-                        <td>${i.class}</td>
-                        <td>
-                            <button class="btn btn-sm btn-danger" onclick="deleteHero('${i.id}')">Delete</button>
-                        </td>
-                    </tr>`;
-            });
+            if (!requireAuthGuard()) return;
+            try {
+                const items = await apiFetch('/v1/admin/heroes');
+                const tbody = document.getElementById('heroes-table-body');
+                tbody.innerHTML = '';
+                items.forEach(i => {
+                    tbody.innerHTML += `
+                        <tr>
+                            <td>${i.id}</td>
+                            <td>${i.name}</td>
+                            <td>${i.heroClass}</td>
+                            <td>
+                                <button class="btn btn-sm btn-danger" onclick="deleteHero('${i.id}')">Delete</button>
+                            </td>
+                        </tr>`;
+                });
+            } catch (e) {
+                console.error(e);
+                alert('Failed to load heroes');
+            }
         }
-        function openHeroModal() { new bootstrap.Modal(document.getElementById('heroModal')).show(); }
+        function openHeroModal() { if (!requireAuthGuard()) return; new bootstrap.Modal(document.getElementById('heroModal')).show(); }
         async function saveHero() {
-            const id = document.getElementById('hero-id').value;
-            const name = document.getElementById('hero-name').value;
-            const klass = document.getElementById('hero-class').value;
-            await fetch('/admin/heroes', {
-                method: 'POST', headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({ id, name, class: klass })
-            });
-            location.reload();
+            if (!requireAuthGuard()) return;
+            const id = document.getElementById('hero-id').value.trim();
+            const name = document.getElementById('hero-name').value.trim();
+            const heroClass = document.getElementById('hero-class').value.trim();
+            if (!id || !name || !heroClass) {
+                alert('All fields are required');
+                return;
+            }
+            try {
+                await apiFetch('/v1/admin/heroes', {
+                    method: 'POST',
+                    body: { id, name, heroClass }
+                });
+                bootstrap.Modal.getInstance(document.getElementById('heroModal')).hide();
+                fetchHeroes();
+            } catch (e) {
+                console.error(e);
+                alert('Failed to save hero');
+            }
         }
         async function deleteHero(id) {
+            if (!requireAuthGuard()) return;
             if (confirm('Delete hero ' + id + '?')) {
-                await fetch('/admin/heroes/' + id, { method: 'DELETE' });
-                fetchHeroes();
+                try {
+                    await apiFetch(`/v1/admin/heroes/${encodeURIComponent(id)}`, { method: 'DELETE' });
+                    fetchHeroes();
+                } catch (e) {
+                    console.error(e);
+                    alert('Failed to delete hero');
+                }
             }
         }
 
         // --- ENDPOINTS ---
         async function fetchEndpoints() {
-            const res = await fetch('/admin/endpoints');
-            const data = await res.json();
-            const tbody = document.getElementById('endpoints-table-body');
-            tbody.innerHTML = '';
-            data.forEach(i => {
-                let mode = i.mode || 'static';
-                if (mode === 'static') {
-                    try { const cfg = JSON.parse(i.response || '{}'); if (cfg.__builder__) mode = 'builder'; } catch(_) {}
-                }
-                tbody.innerHTML += `
-                    <tr>
-                        <td>${i.path}</td>
-                        <td>${i.method}</td>
-                        <td>${mode}</td>
-                        <td>${i.enabled ? 'Yes' : 'No'}</td>
-                        <td>
-                            <button class="btn btn-sm btn-secondary" onclick="editEndpoint('${i.path}')">Edit</button>
-                            <button class="btn btn-sm ${i.enabled ? 'btn-warning' : 'btn-success'}" onclick="toggleEndpoint('${i.path}','${i.method}',${i.enabled ? 0 : 1})">${i.enabled ? 'Disable' : 'Enable'}</button>
-                            <button class="btn btn-sm btn-danger" onclick="deleteEndpointConfirm('${i.path}')">Delete</button>
-                        </td>
-                    </tr>`;
-            });
-            // Populate shop items for builder modal
-            const sres = await fetch('/admin/shop');
-            const shopItems = await sres.json();
-            const sel = document.getElementById('end-item');
-            sel.innerHTML = '<option value="">None</option>';
-            shopItems.forEach(si => {
-                sel.innerHTML += `<option value="${si.id}">${si.id} (${si.currency} ${si.price})</option>`;
-            });
-            const hsRes = await fetch('/admin/herospells');
-            const heroSpells = await hsRes.json();
-            const selHS = document.getElementById('end-herospell');
-            selHS.innerHTML = '<option value="">None</option>';
-            heroSpells.forEach(hs => {
-                selHS.innerHTML += `<option value="${hs.id}">${hs.id} (${hs.hero})</option>`;
-            });
-            const hRes = await fetch('/admin/heroes');
-            const heroes = await hRes.json();
-            const selH = document.getElementById('end-hero');
-            selH.innerHTML = '<option value="">None</option>';
-            heroes.forEach(h => {
-                selH.innerHTML += `<option value="${h.id}">${h.name} (${h.class})</option>`;
-            });
-            const lootRes = await fetch('/admin/loot');
-            const lootTables = await lootRes.json();
-            const chestLootSel = document.getElementById('chest-loot');
-            if (chestLootSel) {
-                chestLootSel.innerHTML = '<option value="">Select loot table</option>';
-                lootTables.forEach(lt => chestLootSel.innerHTML += `<option value="${lt.id}">${lt.id}</option>`);
+            if (!requireAuthGuard()) return;
+            try {
+                const [endpoints, shopItems, heroSpells, heroes] = await Promise.all([
+                    apiFetch('/v1/admin/endpoints'),
+                    apiFetch('/v1/admin/shop/items'),
+                    apiFetch('/v1/admin/herospells'),
+                    apiFetch('/v1/admin/heroes'),
+                ]);
+                currentEndpoints = endpoints;
+                builderShopItems = shopItems;
+                builderHeroSpells = heroSpells;
+                builderHeroes = heroes;
+                populateBuilderSelects();
+                renderEndpointsTable();
+            } catch (e) {
+                console.error(e);
+                alert('Failed to load endpoints');
             }
         }
+        function renderEndpointsTable() {
+            const tbody = document.getElementById('endpoints-table-body');
+            if (!tbody) return;
+            tbody.innerHTML = '';
+            currentEndpoints.forEach((ep) => {
+                let modeLabel = ep.mode || 'static';
+                if (modeLabel === 'static' && ep.response && ep.response.__builder__) {
+                    modeLabel = 'builder';
+                }
+                const safePath = escapeHtml(ep.path);
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${safePath}</td>
+                    <td>${escapeHtml(ep.method)}</td>
+                    <td>${escapeHtml(modeLabel)}</td>
+                    <td>${ep.enabled ? 'Yes' : 'No'}</td>
+                    <td>
+                        <button class="btn btn-sm btn-secondary" onclick="editEndpoint('${safePath}')">Edit</button>
+                        <button class="btn btn-sm ${ep.enabled ? 'btn-warning' : 'btn-success'}" onclick="toggleEndpoint('${safePath}', ${ep.enabled ? 'false' : 'true'})">${ep.enabled ? 'Disable' : 'Enable'}</button>
+                        <button class="btn btn-sm btn-danger" onclick="deleteEndpointConfirm('${safePath}')">Delete</button>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+        function populateBuilderSelects() {
+            populateSelect('end-item', builderShopItems, (item) => item.item_key, (item) => `${item.item_key} (${item.price_coins} coins)`);
+            populateSelect('end-herospell', builderHeroSpells, (spell) => spell.id, (spell) => `${spell.id} (${spell.hero})`);
+            populateSelect('end-hero', builderHeroes, (hero) => hero.id, (hero) => `${hero.id} (${hero.heroClass || hero.hero_class || ''})`);
+        }
+        function populateSelect(id, collection, valueFn, labelFn) {
+            const select = document.getElementById(id);
+            if (!select) return;
+            let options = '<option value="">None</option>';
+            collection.forEach((item) => {
+                const value = valueFn(item) ?? '';
+                options += `<option value="${escapeHtml(String(value))}">${escapeHtml(labelFn(item) || value)}</option>`;
+            });
+            select.innerHTML = options;
+        }
         function openEndpointModal() {
+            if (!requireAuthGuard()) return;
             document.getElementById('end-editing').value = '';
             document.getElementById('end-path').value = '';
             document.getElementById('end-method').value = 'GET';
             document.getElementById('end-enabled').value = '1';
             document.getElementById('end-mode').value = 'static';
             updateEndpointMode();
+            populateBuilderSelects();
             new bootstrap.Modal(document.getElementById('endpointModal')).show();
         }
         function updateEndpointMode() {
@@ -990,6 +1461,7 @@
             document.getElementById('end-builtin').style.display = mode === 'builtin' ? '' : 'none';
         }
         async function saveEndpoint() {
+            if (!requireAuthGuard()) return;
             const editing = document.getElementById('end-editing').value;
             const path = document.getElementById('end-path').value;
             const method = document.getElementById('end-method').value;
@@ -1023,28 +1495,39 @@
                 } catch(e) { alert('Invalid Response JSON'); return; }
                 payloadResponse = {}; // not used for builtin
             }
-            const body = { path, method, response: payloadResponse, enabled, mode, description, headers, body: bodySchema, responseDoc };
-            const url = editing ? ('/admin/endpoints/' + encodeURIComponent(path)) : '/admin/endpoints';
+            const payload = {
+                path,
+                method,
+                response: payloadResponse,
+                enabled,
+                mode,
+                description,
+                headers,
+                request_body: bodySchema,
+                response_doc: responseDoc
+            };
+            const targetPath = editing || path;
+            const url = editing ? (`/v1/admin/endpoints/` + encodeURIComponent(targetPath)) : '/v1/admin/endpoints';
             const methodHttp = editing ? 'PUT' : 'POST';
-            await fetch(url, { method: methodHttp, headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) });
-            location.reload();
+            await apiFetch(url, { method: methodHttp, body: payload });
+            bootstrap.Modal.getInstance(document.getElementById('endpointModal')).hide();
+            fetchEndpoints();
         }
         async function editEndpoint(path) {
-            const res = await fetch('/admin/endpoints');
-            const data = await res.json();
-            const ep = data.find(c => c.path === path);
+            if (!requireAuthGuard()) return;
+            const ep = currentEndpoints.find(c => c.path === path);
             if (!ep) return;
+            populateBuilderSelects();
             document.getElementById('end-editing').value = path;
             document.getElementById('end-path').value = ep.path;
             document.getElementById('end-method').value = ep.method;
             document.getElementById('end-enabled').value = ep.enabled ? '1' : '0';
             let mode = ep.mode || 'static';
-            let cfg = {};
-            try { cfg = JSON.parse(ep.response || '{}'); } catch(_) { cfg = {}; }
+            const cfg = ep.response || {};
             document.getElementById('end-mode').value = mode;
             updateEndpointMode();
             if (mode === 'static') {
-                document.getElementById('end-response').value = JSON.stringify(cfg, null, 2);
+                document.getElementById('end-response').value = JSON.stringify(cfg || {}, null, 2);
             } else if (mode === 'builder') {
                 document.getElementById('end-currency').value = cfg.currency || '';
                 document.getElementById('end-item').value = cfg.itemId || '';
@@ -1054,72 +1537,99 @@
             } else {
                 // builtin
                 document.getElementById('end-desc').value = ep.description || '';
-                let hdrs = {};
-                try { hdrs = ep.headers ? JSON.parse(ep.headers) : {}; } catch(_) { hdrs = {}; }
+                const hdrs = ep.headers || {};
                 document.getElementById('end-bearer').checked = !!(hdrs && hdrs.Authorization);
-                try { document.getElementById('end-body').value = ep.body ? JSON.stringify(JSON.parse(ep.body), null, 2) : '{}'; } catch(_) { document.getElementById('end-body').value = '{}'; }
-                try { document.getElementById('end-response-doc').value = ep.responseDoc ? JSON.stringify(JSON.parse(ep.responseDoc), null, 2) : '{}'; } catch(_) { document.getElementById('end-response-doc').value = '{}'; }
+                document.getElementById('end-body').value = JSON.stringify(ep.request_body || {}, null, 2);
+                document.getElementById('end-response-doc').value = JSON.stringify(ep.response_doc || {}, null, 2);
             }
             new bootstrap.Modal(document.getElementById('endpointModal')).show();
         }
-        async function toggleEndpoint(path, method, enabled) {
-            const res = await fetch('/admin/endpoints');
-            const data = await res.json();
-            const ep = data.find(c => c.path === path && c.method === method);
-            if (!ep) return;
-            let cfg = {};
-            try { cfg = JSON.parse(ep.response || '{}'); } catch(_) {}
-            await fetch('/admin/endpoints/' + encodeURIComponent(path), {
+        async function toggleEndpoint(path, enabled) {
+            if (!requireAuthGuard()) return;
+            await apiFetch('/v1/admin/endpoints/' + encodeURIComponent(path), {
                 method: 'PUT',
-                headers: {'Content-Type':'application/json'},
-                body: JSON.stringify({ method, response: cfg, enabled, mode: ep.mode, description: ep.description, headers: ep.headers ? JSON.parse(ep.headers) : {}, body: ep.body ? JSON.parse(ep.body) : {}, responseDoc: ep.responseDoc ? JSON.parse(ep.responseDoc) : {} })
+                body: { enabled }
             });
             fetchEndpoints();
         }
         async function deleteEndpointConfirm(path) {
+            if (!requireAuthGuard()) return;
             if (confirm('Are you sure you want to delete endpoint ' + path + '?')) {
-                await fetch('/admin/endpoints/' + encodeURIComponent(path), { method: 'DELETE' });
+                await apiFetch('/v1/admin/endpoints/' + encodeURIComponent(path), { method: 'DELETE' });
                 fetchEndpoints();
             }
         }
 
         // --- CHESTS ---
         async function fetchChests() {
-            const res = await fetch('/admin/chests');
-            const items = await res.json();
-            const tbody = document.getElementById('chests-table-body');
-            tbody.innerHTML = '';
-            items.forEach(i => {
-                tbody.innerHTML += `
-                    <tr>
-                        <td>${i.id}</td>
-                        <td>${i.name}</td>
-                        <td>${i.price}</td>
-                        <td>${i.currency}</td>
-                        <td>${i.loot_table_id}</td>
-                        <td>
-                            <button class="btn btn-sm btn-danger" onclick="deleteChest('${i.id}')">Delete</button>
-                        </td>
-                    </tr>`;
-            });
+            if (!requireAuthGuard()) return;
+            try {
+                const items = await apiFetch('/v1/admin/chests');
+                const tbody = document.getElementById('chests-table-body');
+                tbody.innerHTML = '';
+                items.forEach(i => {
+                    tbody.innerHTML += `
+                        <tr>
+                            <td>${i.id}</td>
+                            <td>${i.name}</td>
+                            <td>${i.price}</td>
+                            <td>${i.currency}</td>
+                            <td>${i.loot_table_id || '-'}</td>
+                            <td>
+                                <button class="btn btn-sm btn-danger" onclick="deleteChest('${i.id}')">Delete</button>
+                            </td>
+                        </tr>`;
+                });
+            } catch (e) {
+                console.error(e);
+                alert('Failed to load chests');
+            }
         }
-        function openChestModal() { new bootstrap.Modal(document.getElementById('chestModal')).show(); fetchEndpoints(); }
-        async function saveChest() {
-            const id = document.getElementById('chest-id').value;
-            const name = document.getElementById('chest-name').value;
-            const price = parseInt(document.getElementById('chest-price').value);
-            const currency = document.getElementById('chest-currency').value;
-            const loot_table_id = document.getElementById('chest-loot').value;
-            await fetch('/admin/chests', {
-                method: 'POST', headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({ id, name, price, currency, loot_table_id })
+        function openChestModal() {
+            if (!requireAuthGuard()) return;
+            if (!currentLootTables.length) {
+                fetchLoot();
+            }
+            const select = document.getElementById('chest-loot');
+            select.innerHTML = '<option value="">Select loot table</option>';
+            currentLootTables.forEach(lt => {
+                select.innerHTML += `<option value="${lt.id}">${lt.id}</option>`;
             });
-            location.reload();
+            new bootstrap.Modal(document.getElementById('chestModal')).show();
+        }
+        async function saveChest() {
+            if (!requireAuthGuard()) return;
+            const id = document.getElementById('chest-id').value.trim();
+            const name = document.getElementById('chest-name').value.trim();
+            const price = parseInt(document.getElementById('chest-price').value, 10);
+            const currency = document.getElementById('chest-currency').value;
+            const loot_table_id = document.getElementById('chest-loot').value || undefined;
+            if (!id || !name || Number.isNaN(price)) {
+                alert('Please fill out id, name, and price');
+                return;
+            }
+            try {
+                await apiFetch('/v1/admin/chests', {
+                    method: 'POST',
+                    body: { id, name, price, currency, loot_table_id }
+                });
+                bootstrap.Modal.getInstance(document.getElementById('chestModal')).hide();
+                fetchChests();
+            } catch (e) {
+                console.error(e);
+                alert('Failed to save chest');
+            }
         }
         async function deleteChest(id) {
+            if (!requireAuthGuard()) return;
             if (confirm('Delete chest ' + id + '?')) {
-                await fetch('/admin/chests/' + id, { method: 'DELETE' });
-                fetchChests();
+                try {
+                    await apiFetch(`/v1/admin/chests/${encodeURIComponent(id)}`, { method: 'DELETE' });
+                    fetchChests();
+                } catch (e) {
+                    console.error(e);
+                    alert('Failed to delete chest');
+                }
             }
         }
 
